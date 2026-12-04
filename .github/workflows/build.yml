@@ -14,14 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Proje klasörünü bul
+      - name: Zip'i aç ve proje klasörünü bul
         id: p
         run: |
-          echo "Repo içeriği:"
-          ls -R | head -50
+          if [ -f PadBridge.zip ]; then unzip -q -o PadBridge.zip; fi
           f=$(find . -name settings.gradle.kts | head -1)
           if [ -z "$f" ]; then
-            echo "settings.gradle.kts repoda YOK, dosyalar yüklenmemis"
+            echo "settings.gradle.kts bulunamadi"
+            ls -R | head -50
             exit 1
           fi
           echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
