@@ -2,8 +2,6 @@ name: Build APK
 
 on:
   push:
-    branches: [main, master]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -16,6 +14,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Proje klasörünü bul
+        id: p
+        run: |
+          echo "Repo içeriği:"
+          ls -R | head -50
+          f=$(find . -name settings.gradle.kts | head -1)
+          if [ -z "$f" ]; then
+            echo "settings.gradle.kts repoda YOK, dosyalar yüklenmemis"
+            exit 1
+          fi
+          echo "dir=$(dirname "$f")" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -26,20 +36,16 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build release APK
-        working-directory: PadBridge
+        working-directory: ${{ steps.p.outputs.dir }}
         run: gradle assembleRelease --no-daemon
-
-      - name: Rename APK
-        working-directory: PadBridge
-        run: mv app/build/outputs/apk/release/app-release.apk ../PadBridge-${{ github.ref_name }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: PadBridge-apk
-          path: PadBridge-*.apk
+          path: "**/app-release.apk"
 
       - name: Publish GitHub Release (tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: PadBridge-*.apk
+          files: "**/app-release.apk"
